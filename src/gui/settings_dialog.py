@@ -1069,10 +1069,6 @@ class SettingsDialog(QDialog):
 
     def _populate_model_combos(self, models: list):
         """Populate model combo boxes with available models."""
-        # Store current selections
-        current_text = self.text_model_combo.currentData()
-        current_vision = self.vision_model_combo.currentData()
-
         # Clear existing
         self.text_model_combo.clear()
         self.vision_model_combo.clear()
@@ -1082,14 +1078,14 @@ class SettingsDialog(QDialog):
             self.text_model_combo.addItem(model, model)
             self.vision_model_combo.addItem(model, model)
 
-        # Restore selections if possible
-        if current_text:
-            idx = self.text_model_combo.findData(current_text)
+        # Restore selections from saved settings
+        if hasattr(self, '_saved_text_model') and self._saved_text_model:
+            idx = self.text_model_combo.findData(self._saved_text_model)
             if idx >= 0:
                 self.text_model_combo.setCurrentIndex(idx)
 
-        if current_vision:
-            idx = self.vision_model_combo.findData(current_vision)
+        if hasattr(self, '_saved_vision_model') and self._saved_vision_model:
+            idx = self.vision_model_combo.findData(self._saved_vision_model)
             if idx >= 0:
                 self.vision_model_combo.setCurrentIndex(idx)
 
@@ -1279,19 +1275,12 @@ class SettingsDialog(QDialog):
             ollama_settings.get("base_url", "http://localhost:11434")
         )
 
-        # Set text model
-        text_model = ollama_settings.get("text_model", "llama3.1:8b")
-        for i in range(self.text_model_combo.count()):
-            if self.text_model_combo.itemData(i) == text_model:
-                self.text_model_combo.setCurrentIndex(i)
-                break
-
-        # Set vision model
-        vision_model = ollama_settings.get("vision_model", "minicpm-v")
-        for i in range(self.vision_model_combo.count()):
-            if self.vision_model_combo.itemData(i) == vision_model:
-                self.vision_model_combo.setCurrentIndex(i)
-                break
+        # Note: Text and vision models are loaded in _populate_model_combos()
+        # after Ollama models are fetched, to ensure they're available in the combo boxes
+        
+        # Store for later use in _populate_model_combos
+        self._saved_text_model = ollama_settings.get("text_model", "llama3.1:8b")
+        self._saved_vision_model = ollama_settings.get("vision_model", "minicpm-v")
 
         # Set context length and max tokens
         self.context_length_spin.setValue(ollama_settings.get("context_length", 32768))
