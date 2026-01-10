@@ -56,7 +56,10 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.settings = settings.copy()  # Work on a copy
         self.setWindowTitle("Media Flayer - Settings")
-        self.setMinimumSize(700, 600)
+        # Responsive sizing for different screen resolutions
+        # Minimum 650x500 for tablets/small screens, prefer 800x700
+        self.setMinimumSize(650, 500)
+        self.resize(800, 700)
         self.setModal(True)
 
         # Load prompts
@@ -349,14 +352,27 @@ class SettingsDialog(QDialog):
         return tab
 
     def _create_prompts_tab(self) -> QWidget:
-        """Create AI prompts editor tab."""
+        """Create AI prompts editor tab with scrollable content."""
         tab = QWidget()
-        layout = QVBoxLayout(tab)
-        layout.setSpacing(16)
+        tab_layout = QVBoxLayout(tab)
+        tab_layout.setContentsMargins(0, 0, 0, 0)
+        tab_layout.setSpacing(0)
+
+        # Create scrollable area for better display on smaller screens
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setStyleSheet("QScrollArea { border: none; }")
+        
+        # Content widget inside scroll area
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setSpacing(14)
+        layout.setContentsMargins(0, 0, 0, 0)
 
         # Summarization Prompts
         summary_group = QGroupBox("📝 Summarization AI Prompts")
         summary_layout = QVBoxLayout(summary_group)
+        summary_layout.setSpacing(8)
 
         # Detail level selector
         detail_layout = QHBoxLayout()
@@ -372,9 +388,10 @@ class SettingsDialog(QDialog):
         detail_layout.addStretch()
         summary_layout.addLayout(detail_layout)
 
-        # Prompt editor
+        # Prompt editor - reduced height for better screen fit
         self.summary_prompt_edit = QTextEdit()
-        self.summary_prompt_edit.setMinimumHeight(120)
+        self.summary_prompt_edit.setMinimumHeight(70)
+        self.summary_prompt_edit.setMaximumHeight(120)
         self.summary_prompt_edit.setPlaceholderText(
             "Enter custom summarization prompt..."
         )
@@ -397,6 +414,7 @@ class SettingsDialog(QDialog):
         # Vision AI Prompts
         vision_group = QGroupBox("🖼️ Visual AI Prompts")
         vision_layout = QVBoxLayout(vision_group)
+        vision_layout.setSpacing(8)
 
         # Vision type selector
         vision_type_layout = QHBoxLayout()
@@ -410,9 +428,10 @@ class SettingsDialog(QDialog):
         vision_type_layout.addStretch()
         vision_layout.addLayout(vision_type_layout)
 
-        # Vision prompt editor
+        # Vision prompt editor - reduced height
         self.vision_prompt_edit = QTextEdit()
-        self.vision_prompt_edit.setMinimumHeight(120)
+        self.vision_prompt_edit.setMinimumHeight(70)
+        self.vision_prompt_edit.setMaximumHeight(120)
         self.vision_prompt_edit.setPlaceholderText(
             "Enter custom vision analysis prompt..."
         )
@@ -435,9 +454,11 @@ class SettingsDialog(QDialog):
         # Key Moments Prompt
         keymoments_group = QGroupBox("⏰ Key Moments Detection Prompt")
         keymoments_layout = QVBoxLayout(keymoments_group)
+        keymoments_layout.setSpacing(8)
 
         self.keymoments_prompt_edit = QTextEdit()
-        self.keymoments_prompt_edit.setMinimumHeight(100)
+        self.keymoments_prompt_edit.setMinimumHeight(60)
+        self.keymoments_prompt_edit.setMaximumHeight(100)
         keymoments_layout.addWidget(QLabel("Prompt:"))
         keymoments_layout.addWidget(self.keymoments_prompt_edit)
 
@@ -456,22 +477,24 @@ class SettingsDialog(QDialog):
 
         layout.addWidget(keymoments_group)
 
-        # Help text
+        # Help text - compact
         help_text = QLabel(
             "<b>Prompt Variables:</b><br>"
-            "• Summarization: Use the transcript text as input<br>"
-            "• Vision: Use {context} placeholder for transcript context<br>"
-            "• Key Moments: Analyze transcript and return JSON with timestamps<br>"
-            "<br>"
-            "<b>Note:</b> You can also use Fabric AI patterns from the 'Fabric Patterns' tab"
+            "• <b>Summarization:</b> Transcript text as input<br>"
+            "• <b>Vision:</b> Use {context} placeholder<br>"
+            "• <b>Key Moments:</b> Returns JSON with timestamps"
         )
         help_text.setWordWrap(True)
         help_text.setStyleSheet(
-            "background: #252525; padding: 8px; border-radius: 4px;"
+            "background: #252525; padding: 6px; border-radius: 4px; font-size: 10px;"
         )
         layout.addWidget(help_text)
 
         layout.addStretch()
+        
+        # Add content to scroll area
+        scroll.setWidget(content)
+        tab_layout.addWidget(scroll)
 
         return tab
 
