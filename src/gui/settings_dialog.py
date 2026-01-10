@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QRadioButton,
     QMessageBox,
     QProgressDialog,
+    QScrollArea,
 )
 from PySide6.QtCore import Qt, QThread, Signal
 
