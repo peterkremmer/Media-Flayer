@@ -90,8 +90,8 @@ echo    ollama pull minicpm-v           (vision/screenshot analysis)
 echo 3. Run the application: run.bat
 echo.
 echo For audio/podcast support:
-echo - Direct audio URLs (Buzzsprout, etc) are now supported
-echo - However, local audio file transcription requires additional setup
-echo - FFmpeg is recommended for audio file processing
+echo - Direct audio URLs (Buzzsprout, podcasts) are supported
+echo - First use of audio will download Whisper model (~3GB) - patience required!
+echo - Subsequent audio processing will be fast
 echo.
 pause

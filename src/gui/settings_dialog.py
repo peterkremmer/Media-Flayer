@@ -274,11 +274,11 @@ class SettingsDialog(QDialog):
         # Audio/Whisper note
         audio_note = QLabel(
             "<b>🎙️ Audio & Podcast Support:</b><br>"
-            "Direct audio URLs (Buzzsprout, MP3 feeds, etc) are supported via yt-dlp.<br>"
-            "Local audio transcription requires additional setup beyond Ollama."
+            "Audio URLs (Buzzsprout, podcasts, MP3s) are fully supported.<br>"
+            "Whisper model will auto-download on first use (~3GB). Future uses are fast."
         )
         audio_note.setWordWrap(True)
-        audio_note.setStyleSheet("color: #2196F3; padding: 6px; border-left: 3px solid #2196F3; margin-top: 8px;")
+        audio_note.setStyleSheet("color: #4CAF50; padding: 6px; border-left: 3px solid #4CAF50; margin-top: 8px;")
         audio_note.setTextFormat(Qt.TextFormat.RichText)
         ollama_layout.addWidget(audio_note)
 

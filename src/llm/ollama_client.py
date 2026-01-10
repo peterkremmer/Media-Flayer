@@ -416,38 +416,43 @@ class OllamaClient(LLMClient):
         self,
         audio_path: Path,
         language: Optional[str] = None,
-        model: str = "whisper"
+        model: str = "base"
     ) -> Optional[str]:
-        """Transcribe audio file using Ollama's Whisper model.
+        """Transcribe audio file using OpenAI's Whisper model.
         
         Args:
             audio_path: Path to audio file
             language: Optional language code (e.g., 'en', 'es', 'fr')
-            model: Whisper model to use (default: "whisper")
+            model: Whisper model size (tiny, base, small, medium, large)
+                  Larger models are more accurate but slower
             
         Returns:
             Transcribed text, or None if transcription failed
         """
-        if not OLLAMA_AVAILABLE:
+        try:
+            import whisper
+        except ImportError:
+            print("Whisper not installed. Install with: pip install openai-whisper")
             return None
             
         if not audio_path.exists():
             return None
         
         try:
-            # Call Ollama's whisper model with audio file
-            # Note: Ollama's transcribe functionality may vary by version
-            # This assumes support for audio transcription via generate API
+            # Load Whisper model (will auto-download on first use)
+            # Using 'base' as default - good balance of speed/accuracy
+            # Options: tiny, base, small, medium, large
+            whisper_model = whisper.load_model(model)
             
-            response = ollama.generate(
-                model=model,
-                prompt=f"Transcribe this audio file: {audio_path}",
-                stream=False,
-                raw=True,  # Raw mode for audio processing
+            # Transcribe audio
+            result = whisper_model.transcribe(
+                str(audio_path),
+                language=language,
+                verbose=False
             )
             
-            if response and 'response' in response:
-                return response['response'].strip()
+            if result and 'text' in result:
+                return result['text'].strip()
                 
         except Exception as e:
             print(f"Whisper transcription error: {e}")

@@ -9,7 +9,10 @@ yt-dlp>=2024.1.0
 youtube-transcript-api>=0.6.0
 ffmpeg-python>=0.2.0
 
-# Audio Transcription (via Ollama Whisper)
+# Audio Transcription (OpenAI Whisper)
+openai-whisper>=20240314
+
+# Audio Processing
 pydub>=0.25.1
 
 # LLM Integration (Ollama)
