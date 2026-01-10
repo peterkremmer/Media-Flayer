@@ -1,6 +1,8 @@
 """Settings dialog for Media Flayer configuration."""
 
 import json
+import subprocess
+import platform
 from pathlib import Path
 from typing import Optional
 
@@ -24,6 +26,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressDialog,
     QScrollArea,
+    QInputDialog,
 )
 from PySide6.QtCore import Qt, QThread, Signal
 
@@ -253,6 +256,23 @@ class SettingsDialog(QDialog):
         self.vision_model_info_label.setWordWrap(True)
         self.vision_model_info_label.setStyleSheet("color: #888; padding: 2px 4px; font-size: 9pt;")
         ollama_layout.addWidget(self.vision_model_info_label)
+
+        # Download model section
+        download_group = QGroupBox("📥 Model Management")
+        download_layout = QHBoxLayout(download_group)
+        
+        self.download_model_btn = QPushButton("Download Model")
+        self.download_model_btn.setToolTip("Open terminal to download a model with: ollama pull <model_name>")
+        self.download_model_btn.clicked.connect(self._on_download_model)
+        download_layout.addWidget(self.download_model_btn)
+        
+        self.recommendations_btn = QPushButton("🎯 Get Recommendations")
+        self.recommendations_btn.setToolTip("Show models recommended for your system")
+        self.recommendations_btn.clicked.connect(self._on_show_recommendations)
+        download_layout.addWidget(self.recommendations_btn)
+        
+        download_layout.addStretch()
+        ollama_layout.addWidget(download_group)
 
         # Show available models list
         self.available_models_label = QLabel("Available models will be shown after checking Ollama...")
@@ -1537,6 +1557,102 @@ class SettingsDialog(QDialog):
 
         except Exception as e:
             QMessageBox.warning(self, "Warning", f"Failed to save prompts: {e}")
+
+    def _on_download_model(self):
+        """Open dialog to download a model."""
+        models = OllamaClient.get_recommended_text_models() + OllamaClient.get_recommended_vision_models()
+        model_names = [m["name"] for m in models]
+        model_names.append("(custom model name)")
+        
+        model_dialog = QMessageBox(self)
+        model_dialog.setWindowTitle("Download Model")
+        model_dialog.setText("Enter model name or choose from recommendations:")
+        model_dialog.setStandardButtons(QMessageBox.Cancel)
+        
+        # Create custom input dialog with combo
+        from PySide6.QtWidgets import QInputDialog
+        model_name, ok = QInputDialog.getItem(
+            self,
+            "Download Model",
+            "Select or enter model name (e.g., llama3.1:8b, minicpm-v):",
+            model_names,
+            0,
+            True
+        )
+        
+        if ok and model_name and model_name != "(custom model name)":
+            self._open_model_download_terminal(model_name)
+
+    def _open_model_download_terminal(self, model_name: str):
+        """Open terminal window to download model."""
+        try:
+            cmd = f"ollama pull {model_name}"
+            
+            if platform.system() == "Windows":
+                # Windows: use PowerShell
+                subprocess.Popen(
+                    ["powershell", "-Command", f"& {{ollama pull '{model_name}'}}"],
+                    creationflags=subprocess.CREATE_NEW_CONSOLE
+                )
+            elif platform.system() == "Darwin":
+                # macOS: use Terminal
+                subprocess.Popen(["open", "-a", "Terminal", "-n", "--args", "-c", cmd])
+            else:
+                # Linux: try various terminal emulators
+                for term in ["gnome-terminal", "konsole", "xterm", "xfce4-terminal"]:
+                    try:
+                        subprocess.Popen([term, "-e", f"bash -c 'ollama pull {model_name}; read'"])
+                        return
+                    except FileNotFoundError:
+                        continue
+                # If no terminal found, just show the command
+                QMessageBox.information(
+                    self,
+                    "Model Download",
+                    f"Run this command in a terminal:\n\n{cmd}\n\nThen refresh models in Settings."
+                )
+        except Exception as e:
+            QMessageBox.warning(
+                self,
+                "Error",
+                f"Failed to open terminal:\n{str(e)}\n\nRun manually: ollama pull {model_name}"
+            )
+
+    def _on_show_recommendations(self):
+        """Show model recommendations based on system VRAM."""
+        # Detect system VRAM
+        vram_gb = OllamaClient.get_system_vram()
+        if vram_gb is None:
+            vram_gb, ok = QInputDialog.getInt(
+                self,
+                "System VRAM",
+                "Could not detect VRAM. Enter available VRAM in GB:",
+                8, 1, 512, 1
+            )
+            if not ok:
+                return
+        
+        # Get recommendations
+        recs = OllamaClient.recommend_models_for_vram(vram_gb)
+        
+        # Format message
+        msg = f"<b>System VRAM: {vram_gb} GB</b><br>{recs['note']}<br><br>"
+        
+        msg += "<b>📝 Recommended Text Models:</b><br>"
+        for model in recs["text"]:
+            msg += f"• <code>{model['name']}</code> - {model['reason']}<br>"
+        
+        msg += "<br><b>🖼️ Recommended Vision Models:</b><br>"
+        for model in recs["vision"]:
+            msg += f"• <code>{model['name']}</code> - {model['reason']}<br>"
+        
+        msg += "<br><small>Click 'Download Model' to install any of these models.</small>"
+        
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("Model Recommendations")
+        dialog.setText(msg)
+        dialog.setTextFormat(Qt.TextFormat.RichText)
+        dialog.exec()
 
     def get_settings(self) -> dict:
         """Return the updated settings."""

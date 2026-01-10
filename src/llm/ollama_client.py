@@ -332,3 +332,82 @@ class OllamaClient(LLMClient):
                 "warning": f"Could not fetch model info: {str(e)}",
                 "details": {},
             }
+
+    @staticmethod
+    def get_system_vram() -> Optional[int]:
+        """Detect available system VRAM in GB.
+        
+        Returns:
+            VRAM in GB, or None if detection failed
+        """
+        try:
+            import psutil
+            # Get total memory in GB
+            return int(psutil.virtual_memory().total / (1024**3))
+        except ImportError:
+            return None
+        except Exception:
+            return None
+
+    @classmethod
+    def recommend_models_for_vram(cls, vram_gb: int) -> dict:
+        """Recommend models based on available VRAM.
+        
+        Args:
+            vram_gb: Available VRAM in GB
+            
+        Returns:
+            Dict with 'text' and 'vision' model recommendations
+        """
+        recommendations = {"text": [], "vision": [], "note": ""}
+        
+        if vram_gb < 4:
+            recommendations["note"] = "⚠️ Very limited VRAM - consider GPU acceleration"
+            recommendations["text"] = [
+                {"name": "phi3:mini", "reason": "Tiny model, ~2GB"},
+                {"name": "tinyllama:1b", "reason": "Ultra-lightweight, ~1GB"},
+            ]
+            recommendations["vision"] = [
+                {"name": "moondream", "reason": "Lightest vision model, ~2GB"},
+            ]
+        elif vram_gb < 8:
+            recommendations["note"] = "💡 For best experience, load one model at a time"
+            recommendations["text"] = [
+                {"name": "mistral:7b", "reason": "Fast, good quality, ~6GB"},
+                {"name": "phi3:medium", "reason": "Balanced, ~4GB"},
+            ]
+            recommendations["vision"] = [
+                {"name": "moondream", "reason": "Lightweight, ~2GB"},
+            ]
+        elif vram_gb < 16:
+            recommendations["note"] = "✓ Good for running text + vision models"
+            recommendations["text"] = [
+                {"name": "llama3.1:8b", "reason": "Recommended, ~8GB (optimal)"},
+                {"name": "mistral:7b", "reason": "Fast alternative, ~6GB"},
+            ]
+            recommendations["vision"] = [
+                {"name": "minicpm-v", "reason": "High quality, ~4GB"},
+                {"name": "moondream", "reason": "Lightweight option, ~2GB"},
+            ]
+        elif vram_gb < 32:
+            recommendations["note"] = "✓ Excellent for running both models simultaneously"
+            recommendations["text"] = [
+                {"name": "llama3.1:8b", "reason": "Optimal balance, ~8GB"},
+                {"name": "qwen2.5:14b", "reason": "Higher quality, ~14GB"},
+            ]
+            recommendations["vision"] = [
+                {"name": "minicpm-v", "reason": "High quality, recommended, ~4GB"},
+                {"name": "llava:13b", "reason": "Excellent vision, ~13GB"},
+            ]
+        else:
+            recommendations["note"] = "🚀 Can run multiple models or larger models"
+            recommendations["text"] = [
+                {"name": "llama3.1:70b", "reason": "Excellent quality, ~65GB"},
+                {"name": "qwen2.5:32b", "reason": "High performance, ~30GB"},
+            ]
+            recommendations["vision"] = [
+                {"name": "llama3.2-vision:11b", "reason": "Advanced vision model, ~11GB"},
+                {"name": "llava:13b", "reason": "Excellent quality, ~13GB"},
+            ]
+        
+        return recommendations
