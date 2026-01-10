@@ -71,6 +71,16 @@ class SettingsDialog(QDialog):
         self.selected_provider = self.settings.get("llm", {}).get("provider", "ollama")
         self._available_models = []
 
+        # Create LLM client for model info queries
+        try:
+            from llm.ollama_client import OllamaClient
+            ollama_settings = self.settings.get("llm", {}).get("ollama", {})
+            self.llm_client = OllamaClient(
+                base_url=ollama_settings.get("base_url", "http://localhost:11434")
+            )
+        except Exception:
+            self.llm_client = None
+
         # Fabric pattern adapter
         fabric_settings = self.settings.get("fabric", {})
         patterns_dir = fabric_settings.get("patterns_dir", "fabric_patterns")
@@ -214,10 +224,17 @@ class SettingsDialog(QDialog):
         self.text_model_combo = QComboBox()
         self.text_model_combo.setMinimumWidth(300)
         self.text_model_combo.setToolTip("Text generation model for summaries and articles")
+        self.text_model_combo.currentTextChanged.connect(self._on_text_model_changed)
         # Will be populated when models are loaded
         text_model_layout.addWidget(self.text_model_combo)
         text_model_layout.addStretch()
         ollama_layout.addLayout(text_model_layout)
+
+        # Text model info/warnings
+        self.text_model_info_label = QLabel("")
+        self.text_model_info_label.setWordWrap(True)
+        self.text_model_info_label.setStyleSheet("color: #888; padding: 2px 4px; font-size: 9pt;")
+        ollama_layout.addWidget(self.text_model_info_label)
 
         # Vision model
         vision_model_layout = QHBoxLayout()
@@ -225,10 +242,17 @@ class SettingsDialog(QDialog):
         self.vision_model_combo = QComboBox()
         self.vision_model_combo.setMinimumWidth(300)
         self.vision_model_combo.setToolTip("Vision model for analyzing screenshots")
+        self.vision_model_combo.currentTextChanged.connect(self._on_vision_model_changed)
         # Will be populated when models are loaded
         vision_model_layout.addWidget(self.vision_model_combo)
         vision_model_layout.addStretch()
         ollama_layout.addLayout(vision_model_layout)
+
+        # Vision model info/warnings
+        self.vision_model_info_label = QLabel("")
+        self.vision_model_info_label.setWordWrap(True)
+        self.vision_model_info_label.setStyleSheet("color: #888; padding: 2px 4px; font-size: 9pt;")
+        ollama_layout.addWidget(self.vision_model_info_label)
 
         # Show available models list
         self.available_models_label = QLabel("Available models will be shown after checking Ollama...")
@@ -417,17 +441,33 @@ class SettingsDialog(QDialog):
         vision_layout = QVBoxLayout(vision_group)
         vision_layout.setSpacing(8)
 
-        # Vision type selector
+        # Vision type selector with descriptions
         vision_type_layout = QHBoxLayout()
         vision_type_layout.addWidget(QLabel("Vision Type:"))
         self.vision_type_combo = QComboBox()
-        self.vision_type_combo.addItem("Default", "default")
-        self.vision_type_combo.addItem("Code", "code")
-        self.vision_type_combo.addItem("Presentation", "presentation")
+        self.vision_type_combo.addItem("📸 Default - General screenshots", "default")
+        self.vision_type_combo.addItem("💻 Code - Programming tutorials & code", "code")
+        self.vision_type_combo.addItem("📊 Presentation - Slides & diagrams", "presentation")
+        self.vision_type_combo.setToolTip(
+            "Choose the vision analysis mode:\n"
+            "• Default: Analyzes any visual content\n"
+            "• Code: Focuses on code syntax and terminal output\n"
+            "• Presentation: Optimized for slides, text, and diagrams"
+        )
         self.vision_type_combo.currentTextChanged.connect(self._on_vision_type_changed)
         vision_type_layout.addWidget(self.vision_type_combo)
         vision_type_layout.addStretch()
         vision_layout.addLayout(vision_type_layout)
+
+        # Vision type descriptions
+        vision_type_desc = QLabel(
+            "<small><b>📸 Default:</b> Analyzes any visual content, slides, UI, or demonstrations<br>"
+            "<b>💻 Code:</b> Optimized for code snippets, syntax highlighting, and terminal output<br>"
+            "<b>📊 Presentation:</b> Focused on slides, bullet points, charts, and text-heavy visuals</small>"
+        )
+        vision_type_desc.setWordWrap(True)
+        vision_type_desc.setStyleSheet("color: #888; padding: 4px; border-left: 2px solid #666; margin-left: 4px; font-size: 9pt;")
+        vision_layout.addWidget(vision_type_desc)
 
         # Vision prompt editor - reduced height
         self.vision_prompt_edit = QTextEdit()
@@ -614,43 +654,53 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(tab)
         layout.setSpacing(16)
 
-        # Output Mode settings
-        mode_group = QGroupBox("Output Mode")
+        # Output Format settings
+        mode_group = QGroupBox("🎨 Output Format (How Results Are Displayed)")
         mode_layout = QVBoxLayout(mode_group)
 
+        # Explanation
+        mode_explain = QLabel(
+            "<small>⚠️ <b>This controls the interface format, not what gets generated.</b> "
+            "All AI analysis happens regardless of format choice.</small>"
+        )
+        mode_explain.setWordWrap(True)
+        mode_explain.setStyleSheet("color: #FF9800; padding: 4px;")
+        mode_layout.addWidget(mode_explain)
+
+        # Output format as radio buttons (can't be both at once)
         self.output_mode_combo = QComboBox()
-        self.output_mode_combo.addItem("Article - News-style article from transcript", "article")
-        self.output_mode_combo.addItem("Summary - Traditional summary with key points", "summary")
-        self.output_mode_combo.setToolTip("Article mode generates a professional news article. Summary mode creates structured summaries.")
+        self.output_mode_combo.addItem("📰 Article Mode - Professional news-style article with sections", "article")
+        self.output_mode_combo.addItem("📋 Summary Mode - Structured bullet points and key moments", "summary")
+        self.output_mode_combo.setToolTip("Select how the AI analysis results are formatted for display")
         mode_layout.addWidget(self.output_mode_combo)
 
         mode_desc = QLabel(
-            "<b>Article Mode:</b> Transforms video transcript into a readable news article with inline images.<br>"
-            "<b>Summary Mode:</b> Creates structured summary with key points, topics, and grouped transcript sections."
+            "<b>📰 Article Mode:</b> Transforms transcript into a polished news article with headline, sections, and inline graphics.<br>"
+            "<b>📋 Summary Mode:</b> Creates structured summary with key points, topics, and grouped transcript sections for quick scanning."
         )
         mode_desc.setWordWrap(True)
-        mode_desc.setStyleSheet("color: #888; padding: 8px;")
+        mode_desc.setStyleSheet("color: #888; padding: 8px; border-left: 3px solid #666; margin-left: 4px;")
         mode_layout.addWidget(mode_desc)
 
         layout.addWidget(mode_group)
 
         # Processing toggles
-        toggles_group = QGroupBox("Processing Options")
+        toggles_group = QGroupBox("✨ Analysis Features (What Gets Generated)")
         toggles_layout = QVBoxLayout(toggles_group)
 
-        self.enable_screenshots_check = QCheckBox("Enable Screenshots")
+        self.enable_screenshots_check = QCheckBox("📸 Extract Screenshots")
         self.enable_screenshots_check.setChecked(True)
-        self.enable_screenshots_check.setToolTip("Capture screenshots from the video at key moments")
+        self.enable_screenshots_check.setToolTip("Capture key visual moments from the video")
         toggles_layout.addWidget(self.enable_screenshots_check)
 
-        self.enable_vision_check = QCheckBox("Enable Vision Analysis (describe screenshots with AI)")
+        self.enable_vision_check = QCheckBox("🤖 AI Vision Analysis")
         self.enable_vision_check.setChecked(False)
-        self.enable_vision_check.setToolTip("Use AI vision model to describe what's shown in screenshots")
+        self.enable_vision_check.setToolTip("Use AI to describe what's shown in screenshots (requires vision-capable model)")
         toggles_layout.addWidget(self.enable_vision_check)
 
-        self.enable_key_moments_check = QCheckBox("Enable Key Moments Detection (Summary mode only)")
+        self.enable_key_moments_check = QCheckBox("⏱️ Detect Key Moments")
         self.enable_key_moments_check.setChecked(False)
-        self.enable_key_moments_check.setToolTip("Identify key moments throughout the video")
+        self.enable_key_moments_check.setToolTip("Identify important timestamps throughout the video")
         toggles_layout.addWidget(self.enable_key_moments_check)
 
         layout.addWidget(toggles_group)
@@ -1011,6 +1061,78 @@ class SettingsDialog(QDialog):
         for model in models:
             self.text_model_combo.addItem(model, model)
             self.vision_model_combo.addItem(model, model)
+
+        # Restore selections if possible
+        if current_text:
+            idx = self.text_model_combo.findData(current_text)
+            if idx >= 0:
+                self.text_model_combo.setCurrentIndex(idx)
+
+        if current_vision:
+            idx = self.vision_model_combo.findData(current_vision)
+            if idx >= 0:
+                self.vision_model_combo.setCurrentIndex(idx)
+
+        # Show initial info
+        self._on_text_model_changed()
+        self._on_vision_model_changed()
+
+    def _on_text_model_changed(self):
+        """Handle text model selection change."""
+        model_name = self.text_model_combo.currentData()
+        if not model_name or not self.selected_provider == "ollama":
+            self.text_model_info_label.setText("")
+            return
+
+        try:
+            info = self.llm_client.get_model_info(model_name)
+            msg_parts = []
+
+            if info.get("recommendation") == "Large":
+                msg_parts.append("⚠️ Large model")
+            elif info.get("recommendation") == "Small":
+                msg_parts.append("⚠️ Small model - lower quality")
+            elif info.get("recommendation") == "Optimal":
+                msg_parts.append("✓ Optimal for text")
+
+            if info.get("parameter_size") != "unknown":
+                msg_parts.append(f"({info['parameter_size']})")
+
+            if info.get("warning"):
+                msg_parts.append(f"• {info['warning']}")
+
+            self.text_model_info_label.setText(" ".join(msg_parts))
+        except Exception:
+            self.text_model_info_label.setText("")
+
+    def _on_vision_model_changed(self):
+        """Handle vision model selection change."""
+        model_name = self.vision_model_combo.currentData()
+        if not model_name or not self.selected_provider == "ollama":
+            self.vision_model_info_label.setText("")
+            return
+
+        try:
+            info = self.llm_client.get_model_info(model_name)
+            msg_parts = []
+
+            if not info.get("is_vision"):
+                msg_parts.append("⚠️ Not a vision model - may not analyze images")
+            else:
+                msg_parts.append("✓ Vision capable")
+
+            if info.get("parameter_size") != "unknown":
+                msg_parts.append(f"({info['parameter_size']})")
+
+            if info.get("warning"):
+                msg_parts.append(f"• {info['warning']}")
+
+            if not info.get("is_vision"):
+                msg_parts.append("Consider: minicpm-v, llava, llama3.2-vision")
+
+            self.vision_model_info_label.setText(" ".join(msg_parts))
+        except Exception:
+            self.vision_model_info_label.setText("")
 
         # Restore selections if they exist in the list
         if current_text:

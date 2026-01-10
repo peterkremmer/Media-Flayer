@@ -265,3 +265,70 @@ class OllamaClient(LLMClient):
                 "vram": "~2GB",
             },
         ]
+
+    def get_model_info(self, model_name: str) -> dict:
+        """Get detailed information about a model.
+        
+        Returns dict with keys:
+        - name: Model name
+        - is_vision: Whether model supports vision/multimodal
+        - parameter_size: Estimated parameter count
+        - recommendation: Human-readable recommendation
+        - warning: Warning if model doesn't match use case
+        """
+        try:
+            info = self._client.show(model_name)
+            
+            # Try to determine if vision-capable from model name and details
+            is_vision = (
+                "vision" in model_name.lower() or
+                "llava" in model_name.lower() or
+                "minicpm" in model_name.lower() or
+                "moondream" in model_name.lower() or
+                "gpt-4v" in model_name.lower()
+            )
+            
+            # Extract parameter size from details if available
+            details = info.get("details", {})
+            param_size = details.get("parameter_size", "unknown")
+            
+            # Parse parameter count for recommendations
+            warning = None
+            recommendation = "OK"
+            
+            if isinstance(param_size, str):
+                # Try to parse like "7B", "8B", "70B"
+                if "B" in param_size:
+                    try:
+                        size = float(param_size.replace("B", "").strip())
+                        if size > 40:
+                            warning = f"Large model ({param_size}) - may be slow on limited VRAM"
+                            recommendation = "Large"
+                        elif size < 4:
+                            warning = f"Small model ({param_size}) - lower quality output"
+                            recommendation = "Small"
+                        elif 7 <= size <= 13:
+                            recommendation = "Optimal"
+                        elif size > 13:
+                            warning = f"Large model ({param_size}) - slower but higher quality"
+                            recommendation = "Large"
+                    except ValueError:
+                        pass
+            
+            return {
+                "name": model_name,
+                "is_vision": is_vision,
+                "parameter_size": param_size,
+                "recommendation": recommendation,
+                "warning": warning,
+                "details": details,
+            }
+        except Exception as e:
+            return {
+                "name": model_name,
+                "is_vision": False,
+                "parameter_size": "unknown",
+                "recommendation": "unknown",
+                "warning": f"Could not fetch model info: {str(e)}",
+                "details": {},
+            }
