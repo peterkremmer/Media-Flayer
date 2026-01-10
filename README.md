@@ -200,6 +200,13 @@ Optionally use community-curated prompt patterns from the [Fabric AI project](ht
 
 3. Enable in Settings → Fabric Patterns tab
 
+## Documentation
+
+For detailed documentation, see the [`docs/`](docs/) folder:
+- **[Features](docs/features/)** - Feature guides (OneNote export, configuration, logging)
+- **[Implementation](docs/implementation/)** - Technical implementation details
+- **[Podcast Support](docs/podcast/)** - Future podcast support roadmap
+
 ## Development
 
 ### Project Structure
@@ -213,6 +220,7 @@ Media-Flayer/
 ├── config/           # Configuration files
 ├── tests/            # Test suite
 ├── scripts/          # Utility scripts
+├── docs/             # Documentation (see README in docs/)
 ├── fabric_patterns/  # Fabric AI patterns (optional)
 └── data/             # Runtime data (excluded from git)
 ```
@@ -371,7 +379,7 @@ Built with these excellent open-source projects:
 
 For issues, questions, and feature requests:
 - **GitHub Issues**: [Create an issue](https://github.com/YOUR_USERNAME/Media-Flayer/issues)
-- **Documentation**: See `docs/` folder for detailed documentation
+- **Documentation**: See [`docs/`](docs/) folder for detailed guides and technical documentation
 - **Verbose Logging**: Run with `--verbose` flag for detailed troubleshooting info
 
 ---
