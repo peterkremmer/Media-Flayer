@@ -5,6 +5,8 @@ from typing import Optional
 
 from core.export_helpers import _is_valid_image
 from core.export_markdown import MarkdownExporter
+from core.models import MediaType
+from core.models import MediaType
 
 logger = logging.getLogger(__name__)
 

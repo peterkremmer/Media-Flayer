@@ -257,8 +257,9 @@ class MarkdownExporter:
 
                     lines.append("")
 
-        # Transcript (only if no transcript sections - they already contain the transcript)
-        if include_transcript and not (video.summary and video.summary.transcript_sections) and video.transcript_text:
+        # Transcript (include for audio files, or if explicitly requested and no transcript sections)
+        should_include_transcript = include_transcript or video.media_type == MediaType.AUDIO
+        if should_include_transcript and not (video.summary and video.summary.transcript_sections) and video.transcript_text:
             lines.append("## Full Transcript")
             lines.append("")
 

@@ -345,7 +345,9 @@ class Video:
 
     @property
     def youtube_url(self) -> str:
-        """Return the full YouTube URL."""
+        """Return the full URL (YouTube for videos, file path for audio)."""
+        if self.media_type == MediaType.AUDIO:
+            return self.url  # For audio, url is the file path or download URL
         return f"https://www.youtube.com/watch?v={self.video_id}"
 
     @property
