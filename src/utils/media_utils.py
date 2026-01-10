@@ -2,7 +2,6 @@
 
 from pathlib import Path
 from typing import Optional, Tuple
-from core.models import MediaType, SourceType
 import hashlib
 
 
@@ -81,37 +80,3 @@ def generate_audio_id(file_path: Path) -> str:
     
     return f"audio_{name_hash}"
 
-
-def get_media_type(file_path: Path) -> MediaType:
-    """Detect media type from file.
-    
-    Args:
-        file_path: Path to file
-        
-    Returns:
-        MediaType enum value
-    """
-    if is_audio_file(file_path):
-        return MediaType.AUDIO
-    return MediaType.UNKNOWN
-
-
-def detect_audio_source(input_str: str) -> Optional[Tuple[SourceType, str]]:
-    """Detect if input is a file path or URL.
-    
-    Args:
-        input_str: Input string (file path or URL)
-        
-    Returns:
-        Tuple of (SourceType, normalized_path) or None if invalid
-    """
-    # Check if it's a file path
-    try:
-        file_path = Path(input_str)
-        if file_path.exists() and is_audio_file(file_path):
-            return (SourceType.LOCAL, str(file_path.resolve()))
-    except (OSError, ValueError):
-        pass
-    
-    # Could check for URL patterns here if needed
-    return None
