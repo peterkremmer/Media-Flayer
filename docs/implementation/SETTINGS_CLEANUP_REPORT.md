@@ -27,14 +27,7 @@
 - **File**: `src/gui/settings_dialog.py` lines 284-338
 - **Result**: AnythingLLM now has feature parity with Ollama
 
-### Issue 4: Fabric Patterns Tab Deprecated/Useless
-**Status**: ✅ DISABLED
-- **What was wrong**: Fabric patterns tab referenced the official Fabric repository, but repo structure changed (no patterns/ folder)
-- **What was changed**: Commented out Fabric tab registration
-- **File**: `src/gui/settings_dialog.py` lines 119-122
-- **Result**: Fabric tab no longer appears in the settings dialog (code preserved for future re-enablement)
-
-### Issue 5: Export Content Limited (Only Transcript + Screenshots)
+### Issue 4: Export Content Limited (Only Transcript + Screenshots)
 **Status**: ✅ EXPANDED
 - **What was wrong**: Export tab only offered 2 content options, but app supports more
 - **What was changed**: Added 4 new export checkboxes:
@@ -70,13 +63,12 @@
 - ✅ Proper default values established
 
 ## Tab Structure After Changes
-The settings dialog now has 6 clean tabs:
+The settings dialog now has 5 clean tabs:
 1. **LLM Provider** - Clear radio button selection, Ollama & AnythingLLM settings
 2. **AI Prompts** - Custom prompt configuration
 3. **Processing** - Detail level, screenshots, vision analysis, key moments
 4. **Export** - Obsidian vault path, 6 content export checkboxes
 5. **YouTube** - Cookie settings for bot detection bypass
-6. ~~Fabric Patterns~~ - REMOVED (deprecated)
 
 ## Professional Appearance Checklist
 - ✅ Clear, visible UI controls (radio buttons styled)

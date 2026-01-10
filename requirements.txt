@@ -1,14 +1,18 @@
-# YouTube Summarizer - Dependencies
+# Media-Flayer - YouTube Video & Audio Summarizer
 # Install with: pip install -r requirements.txt
 
 # GUI Framework
 PySide6>=6.6.0
 
-# YouTube/Video Processing
+# YouTube/Video/Audio Processing
 yt-dlp>=2024.1.0
 youtube-transcript-api>=0.6.0
+ffmpeg-python>=0.2.1
 
-# LLM Integration
+# Audio Transcription (via Ollama Whisper)
+pydub>=0.25.1
+
+# LLM Integration (Ollama)
 ollama>=0.3.0
 requests>=2.31.0
 

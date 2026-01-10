@@ -94,7 +94,7 @@ class ProcessingQueue(QObject):
         self.enable_vision = proc_settings.get("enable_vision_analysis", False)
         self.enable_key_moments = proc_settings.get("enable_key_moments", False)
 
-        # Create PromptProvider with Fabric support
+        # Create PromptProvider
         self.prompt_provider = PromptProvider.from_settings(prompts, self.settings)
 
     def add(self, url: str, video_id: str, priority: int = 0, force: bool = False) -> bool:

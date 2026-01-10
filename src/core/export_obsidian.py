@@ -147,10 +147,7 @@ class ObsidianExporter:
         lines.append("---")
         lines.append("")
 
-        if video.summary and getattr(video.summary, "article", None) and getattr(video.summary.article, "content", None):
-            content_md = MarkdownExporter.video_to_markdown(video, include_transcript=False)
-        else:
-            content_md = MarkdownExporter.video_to_markdown(video, include_transcript)
+        content_md = MarkdownExporter.video_to_markdown(video, include_transcript)
 
         lines.append(content_md)
 

@@ -47,7 +47,7 @@ A Windows-native PySide6 GUI application that:
 7. Facilitates export to note-taking apps (Obsidian, OneNote, clipboard)
 
 ### Inspiration
-Based on workflow from [It's FOSS Community](https://itsfoss.community/t/summarize-youtube-videos-with-ollama-and-fabric/13653) but built as a native Windows GUI without WSL dependencies.
+Built as a native Windows GUI application for local YouTube video and audio content summarization using Ollama.
 
 ---
 
@@ -683,15 +683,6 @@ User pastes URL (YouTube, Podcast, etc.)
 
 ## Research Notes
 
-### Why Not Fabric?
-- Fabric CAN run on Windows natively (binary or Go install)
-- However, has quirks: path issues (~), config problems, some commands fail
-- Using Ollama Python API directly gives us:
-  - More control over prompts
-  - Better error handling
-  - No extra dependencies
-  - Same quality results with custom prompts
-
 ### Vision Model Performance (RTX 4070 Ti)
 - **MiniCPM-V**: Best choice - GPT-4V level quality, only ~4GB VRAM (int4)
 - Can run text model (llama3.1:8b ~8GB) + vision model simultaneously
@@ -726,7 +717,6 @@ User pastes URL (YouTube, Podcast, etc.)
 
 ## References
 
-- [It's FOSS - YouTube Summarizer with Ollama](https://itsfoss.community/t/summarize-youtube-videos-with-ollama-and-fabric/13653)
 - [Ollama Vision Models](https://ollama.com/blog/vision-models)
 - [MiniCPM-V GitHub](https://github.com/OpenBMB/MiniCPM-V)
 - [yt-dlp Documentation](https://github.com/yt-dlp/yt-dlp)

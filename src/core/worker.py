@@ -973,8 +973,7 @@ class ProcessingWorker(QThread):
         if not video.summary or not video.summary.transcript_sections:
             return
 
-        # Note: VisionAnalyzer still uses raw prompts dict
-        # Fabric integration for vision is handled via prompt_provider
+        # VisionAnalyzer uses prompts from prompt_provider
         vision_prompts = {
             "default": self.prompt_provider.get_vision_prompt("default", ""),
             "code": self.prompt_provider.get_vision_prompt("code", ""),
@@ -1350,8 +1349,7 @@ class ProcessingWorker(QThread):
         if not video.summary:
             return
 
-        # Note: VisionAnalyzer still uses raw prompts dict
-        # Fabric integration for vision is handled via prompt_provider
+        # VisionAnalyzer uses prompts from prompt_provider
         vision_prompts = {
             "default": self.prompt_provider.get_vision_prompt("default", ""),
             "code": self.prompt_provider.get_vision_prompt("code", ""),

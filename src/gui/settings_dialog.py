@@ -31,7 +31,6 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QThread, Signal
 
 from llm.ollama_client import OllamaClient
-from llm.fabric_client import FabricPatternAdapter
 
 
 class ModelCheckWorker(QThread):
@@ -84,11 +83,6 @@ class SettingsDialog(QDialog):
         except Exception:
             self.llm_client = None
 
-        # Fabric pattern adapter
-        fabric_settings = self.settings.get("fabric", {})
-        patterns_dir = fabric_settings.get("patterns_dir", "fabric_patterns")
-        self.fabric_adapter = FabricPatternAdapter(Path(patterns_dir))
-
         self._setup_ui()
         self._load_settings()
         self._check_ollama()
@@ -132,9 +126,6 @@ class SettingsDialog(QDialog):
         prompts_tab = self._create_prompts_tab()
         self.tabs.addTab(prompts_tab, "AI Prompts")
 
-        # Fabric Patterns tab (disabled - Fabric repo structure changed, no patterns available)
-        # fabric_tab = self._create_fabric_tab()
-        # self.tabs.addTab(fabric_tab, "Fabric Patterns")
 
         # Processing tab
         processing_tab = self._create_processing_tab()
@@ -556,115 +547,6 @@ class SettingsDialog(QDialog):
         # Add content to scroll area
         scroll.setWidget(content)
         tab_layout.addWidget(scroll)
-
-        return tab
-
-    def _create_fabric_tab(self) -> QWidget:
-        """Create Fabric patterns configuration tab."""
-        tab = QWidget()
-        layout = QVBoxLayout(tab)
-        layout.setSpacing(16)
-
-        # Description
-        desc = QLabel(
-            "<b>Fabric AI Patterns</b><br>"
-            "Use crowdsourced prompt patterns from the Fabric community as an alternative to built-in prompts."
-        )
-        desc.setWordWrap(True)
-        layout.addWidget(desc)
-
-        # Enable checkbox
-        self.fabric_enabled_check = QCheckBox("Enable Fabric AI patterns")
-        self.fabric_enabled_check.setToolTip(
-            "Toggle Fabric patterns on/off globally.\n"
-            "Individual prompt types can be enabled below."
-        )
-        self.fabric_enabled_check.toggled.connect(self._on_fabric_enabled_changed)
-        layout.addWidget(self.fabric_enabled_check)
-
-        # Patterns directory
-        patterns_group = QGroupBox("Pattern Library Location")
-        patterns_layout = QVBoxLayout(patterns_group)
-
-        patterns_dir_layout = QHBoxLayout()
-        patterns_dir_layout.addWidget(QLabel("Directory:"))
-        self.fabric_patterns_dir_input = QLineEdit()
-        self.fabric_patterns_dir_input.setPlaceholderText("fabric_patterns")
-        self.fabric_patterns_dir_input.setToolTip("Directory containing Fabric pattern subdirectories")
-        patterns_dir_layout.addWidget(self.fabric_patterns_dir_input)
-        self.browse_patterns_btn = QPushButton("Browse...")
-        self.browse_patterns_btn.clicked.connect(self._browse_fabric_patterns)
-        patterns_dir_layout.addWidget(self.browse_patterns_btn)
-        patterns_layout.addLayout(patterns_dir_layout)
-
-        # Setup button with clearer text
-        setup_layout = QHBoxLayout()
-        self.init_patterns_btn = QPushButton("Create Example Patterns")
-        self.init_patterns_btn.setToolTip(
-            "Create a patterns directory with example patterns.\n"
-            "This does NOT download patterns from Fabric - see instructions below."
-        )
-        self.init_patterns_btn.clicked.connect(self._initialize_fabric_patterns)
-        setup_layout.addWidget(self.init_patterns_btn)
-        setup_layout.addStretch()
-        patterns_layout.addLayout(setup_layout)
-
-        # Status
-        self.fabric_status_label = QLabel()
-        self.fabric_status_label.setWordWrap(True)
-        self.fabric_status_label.setStyleSheet("color: #888; padding: 8px;")
-        patterns_layout.addWidget(self.fabric_status_label)
-
-        layout.addWidget(patterns_group)
-
-        # Selective usage options
-        usage_group = QGroupBox("Enable Fabric For Specific Prompts")
-        usage_layout = QVBoxLayout(usage_group)
-
-        self.fabric_use_summary_check = QCheckBox("Summarization (all detail levels)")
-        usage_layout.addWidget(self.fabric_use_summary_check)
-
-        self.fabric_use_article_check = QCheckBox("Article generation")
-        usage_layout.addWidget(self.fabric_use_article_check)
-
-        self.fabric_use_transcript_check = QCheckBox("Transcript grouping")
-        usage_layout.addWidget(self.fabric_use_transcript_check)
-
-        self.fabric_use_vision_check = QCheckBox("Vision/Screenshot analysis")
-        usage_layout.addWidget(self.fabric_use_vision_check)
-
-        self.fabric_use_keymoments_check = QCheckBox("Key moments detection")
-        usage_layout.addWidget(self.fabric_use_keymoments_check)
-
-        usage_help = QLabel(
-            "<small>Unchecked items will continue using Media-Flayer's built-in prompts</small>"
-        )
-        usage_help.setStyleSheet("color: #888; padding: 4px;")
-        usage_layout.addWidget(usage_help)
-
-        layout.addWidget(usage_group)
-
-        # Instructions
-        instructions_group = QGroupBox("How to Add Fabric Patterns")
-        instructions_layout = QVBoxLayout(instructions_group)
-
-        instructions = QLabel(
-            "<b>1. Clone the official Fabric repository:</b><br>"
-            "<code>git clone https://github.com/danielmiessler/fabric.git</code><br><br>"
-            "<b>2. Copy patterns you want to use:</b><br>"
-            "<code>cp -r fabric/patterns/summarize fabric_patterns/</code><br>"
-            "<code>cp -r fabric/patterns/extract_wisdom fabric_patterns/</code><br><br>"
-            "<b>3. Restart Media-Flayer or click Settings to reload</b><br><br>"
-            "More info: <a href='https://github.com/danielmiessler/fabric'>github.com/danielmiessler/fabric</a>"
-        )
-        instructions.setOpenExternalLinks(True)
-        instructions.setWordWrap(True)
-        instructions.setTextFormat(Qt.TextFormat.RichText)
-        instructions_layout.addWidget(instructions)
-
-        layout.addWidget(instructions_group)
-
-        layout.addStretch()
 
         return tab
 
@@ -1182,83 +1064,6 @@ class SettingsDialog(QDialog):
         if folder:
             self.obsidian_vault_input.setText(folder)
 
-    def _browse_fabric_patterns(self):
-        """Browse for Fabric patterns directory."""
-        folder = QFileDialog.getExistingDirectory(
-            self,
-            "Select Fabric Patterns Directory",
-            "",
-        )
-        if folder:
-            self.fabric_patterns_dir_input.setText(folder)
-            # Reload adapter with new directory
-            self.fabric_adapter = FabricPatternAdapter(Path(folder))
-            self._update_fabric_status()
-
-    def _initialize_fabric_patterns(self):
-        """Initialize Fabric patterns directory with examples."""
-        patterns_dir = self.fabric_patterns_dir_input.text() or "fabric_patterns"
-
-        try:
-            FabricPatternAdapter.create_default_patterns_dir(Path(patterns_dir))
-            # Reload adapter
-            self.fabric_adapter = FabricPatternAdapter(Path(patterns_dir))
-            self._update_fabric_status()
-
-            QMessageBox.information(
-                self,
-                "Example Patterns Created",
-                f"✓ Created local patterns directory at: {patterns_dir}\n\n"
-                "This created example patterns and a README to get you started.\n\n"
-                "To use official Fabric patterns:\n"
-                "1. Clone the Fabric repository (see instructions in Fabric Patterns tab)\n"
-                "2. Copy the patterns you want into this directory\n"
-                "3. Restart Media-Flayer or reopen Settings"
-            )
-        except Exception as e:
-            QMessageBox.warning(
-                self,
-                "Failed to Create Patterns Directory",
-                f"Could not create patterns directory:\n{e}\n\n"
-                "Make sure you have write permissions to the selected location."
-            )
-
-    def _on_fabric_enabled_changed(self):
-        """Handle Fabric enabled checkbox toggle."""
-        # Only proceed if Fabric tab is enabled
-        if not hasattr(self, 'fabric_enabled_check'):
-            return
-
-        enabled = self.fabric_enabled_check.isChecked()
-
-        # Enable/disable Fabric-related controls
-        self.fabric_patterns_dir_input.setEnabled(enabled)
-        self.browse_patterns_btn.setEnabled(enabled)
-        self.init_patterns_btn.setEnabled(enabled)
-        self.fabric_use_summary_check.setEnabled(enabled)
-        self.fabric_use_article_check.setEnabled(enabled)
-        self.fabric_use_transcript_check.setEnabled(enabled)
-        self.fabric_use_vision_check.setEnabled(enabled)
-        self.fabric_use_keymoments_check.setEnabled(enabled)
-
-        if enabled:
-            self._update_fabric_status()
-
-    def _update_fabric_status(self):
-        """Update Fabric status label with current pattern information."""
-        if self.fabric_adapter.is_available():
-            patterns = self.fabric_adapter.list_patterns()
-            self.fabric_status_label.setText(
-                f"✓ {len(patterns)} Fabric pattern(s) loaded: {', '.join(patterns[:5])}"
-                + ("..." if len(patterns) > 5 else "")
-            )
-            self.fabric_status_label.setStyleSheet("color: #4CAF50; padding: 4px;")
-        else:
-            self.fabric_status_label.setText(
-                "⚠ No Fabric patterns found. Click 'Initialize' to create default patterns."
-            )
-            self.fabric_status_label.setStyleSheet("color: #FF9800; padding: 4px;")
-
     def _load_settings(self):
         """Load current settings into UI."""
         # LLM provider settings
@@ -1380,22 +1185,6 @@ class SettingsDialog(QDialog):
 
         # Load prompts
         self._load_prompt_settings()
-
-        # Fabric settings (only if Fabric tab is enabled)
-        if hasattr(self, 'fabric_enabled_check'):
-            fabric_settings = self.settings.get("fabric", {})
-            self.fabric_enabled_check.setChecked(fabric_settings.get("enabled", False))
-            self.fabric_patterns_dir_input.setText(fabric_settings.get("patterns_dir", "fabric_patterns"))
-
-            use_for_prompts = fabric_settings.get("use_for_prompts", {})
-            self.fabric_use_summary_check.setChecked(use_for_prompts.get("summary", False))
-            self.fabric_use_article_check.setChecked(use_for_prompts.get("article", False))
-            self.fabric_use_transcript_check.setChecked(use_for_prompts.get("transcript_grouping", False))
-            self.fabric_use_vision_check.setChecked(use_for_prompts.get("vision", False))
-            self.fabric_use_keymoments_check.setChecked(use_for_prompts.get("key_moments", False))
-
-            # Trigger initial state update
-            self._on_fabric_enabled_changed()
 
     def _load_prompt_settings(self):
         """Load prompt settings into UI."""
@@ -1539,19 +1328,6 @@ class SettingsDialog(QDialog):
 
         # Save prompts
         self._save_prompts()
-
-        # Fabric settings (only if Fabric tab is enabled)
-        if hasattr(self, 'fabric_enabled_check'):
-            self.settings.setdefault("fabric", {})
-            self.settings["fabric"]["enabled"] = self.fabric_enabled_check.isChecked()
-            self.settings["fabric"]["patterns_dir"] = self.fabric_patterns_dir_input.text() or "fabric_patterns"
-            self.settings["fabric"]["use_for_prompts"] = {
-                "summary": self.fabric_use_summary_check.isChecked(),
-                "article": self.fabric_use_article_check.isChecked(),
-                "transcript_grouping": self.fabric_use_transcript_check.isChecked(),
-                "vision": self.fabric_use_vision_check.isChecked(),
-                "key_moments": self.fabric_use_keymoments_check.isChecked(),
-            }
 
         self.accept()
 
