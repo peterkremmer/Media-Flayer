@@ -412,7 +412,7 @@ class MainWindow(QMainWindow):
         text = self.url_input.text().strip()
 
         if not text:
-            self.statusBar().showMessage("Please enter a YouTube URL")
+            self.statusBar().showMessage("Please enter a YouTube URL or audio file URL")
             return
 
         if not self.processing_queue:
@@ -423,7 +423,7 @@ class MainWindow(QMainWindow):
             )
             return
 
-        # Parse URLs (handles single, multiple, playlists)
+        # Parse URLs (handles single, multiple, playlists, audio URLs)
         parser = URLParser()
         items = parser.parse(text)
 
@@ -431,7 +431,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(
                 self,
                 "Invalid URL",
-                "No valid YouTube URLs found.\n\nYou can enter:\n- Single video URLs\n- Playlist URLs\n- Multiple URLs separated by spaces or newlines",
+                "No valid URLs found.\n\nYou can enter:\n- YouTube video URLs\n- YouTube playlist URLs\n- Audio file URLs (.mp3, .wav, .m4a, .flac, .aac, .ogg, .opus, .wma)\n- Multiple URLs separated by spaces or newlines",
             )
             return
 
@@ -446,10 +446,10 @@ class MainWindow(QMainWindow):
         if added > 0:
             self._update_queue_tab_count()
             self.content_tabs.setCurrentIndex(1)  # Switch to queue tab
-            self.statusBar().showMessage(f"Added {added} video(s) to queue")
+            self.statusBar().showMessage(f"Added {added} item(s) to queue")
             self.url_input.clear()
         else:
-            self.statusBar().showMessage("Videos already in queue or processed")
+            self.statusBar().showMessage("Items already in queue or processed")
 
     def _on_queue_item_started(self, video_id: str):
         """Handle queue item started."""

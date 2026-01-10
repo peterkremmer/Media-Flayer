@@ -271,6 +271,17 @@ class SettingsDialog(QDialog):
         self.available_models_label.setStyleSheet("color: #888; padding: 4px; font-size: 10px;")
         ollama_layout.addWidget(self.available_models_label)
 
+        # Audio/Whisper note
+        audio_note = QLabel(
+            "<b>🎙️ Audio & Podcast Support:</b><br>"
+            "For audio file and podcast transcription, install the Whisper model:<br>"
+            "<code>ollama pull whisper</code>"
+        )
+        audio_note.setWordWrap(True)
+        audio_note.setStyleSheet("color: #FF9800; padding: 6px; border-left: 3px solid #FF9800; margin-top: 8px;")
+        audio_note.setTextFormat(Qt.TextFormat.RichText)
+        ollama_layout.addWidget(audio_note)
+
         # Context length
         context_layout = QHBoxLayout()
         context_layout.addWidget(QLabel("Context Length:"))

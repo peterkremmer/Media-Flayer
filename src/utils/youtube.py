@@ -3,6 +3,33 @@
 import re
 from typing import Optional
 import yt_dlp
+from urllib.parse import urlparse
+
+
+class AudioURL:
+    """Utilities for working with audio file URLs."""
+
+    AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a", ".flac", ".aac", ".ogg", ".opus", ".wma"}
+
+    @classmethod
+    def is_audio_url(cls, url: str) -> bool:
+        """Check if URL points to an audio file."""
+        try:
+            parsed = urlparse(url.lower())
+            path = parsed.path
+            return any(path.endswith(ext) for ext in cls.AUDIO_EXTENSIONS)
+        except Exception:
+            return False
+
+    @classmethod
+    def get_audio_filename(cls, url: str) -> str:
+        """Extract filename from audio URL."""
+        try:
+            parsed = urlparse(url)
+            path = parsed.path
+            return path.split("/")[-1] or "audio"
+        except Exception:
+            return "audio"
 
 
 class YouTubeURL:
@@ -164,13 +191,14 @@ class URLParser:
 
     def parse(self, text: str) -> list[dict]:
         """
-        Parse user input and extract all valid YouTube URLs.
+        Parse user input and extract all valid YouTube URLs and audio URLs.
 
         Handles:
         - Single video URLs
         - Playlist URLs (extracts all videos)
         - Multiple URLs separated by newlines or spaces
         - Video IDs
+        - Audio file URLs (.mp3, .wav, .m4a, .flac, .aac, .ogg, .opus, .wma)
 
         Returns:
             List of dicts with 'url', 'video_id', 'type', and 'source'
@@ -183,6 +211,23 @@ class URLParser:
 
         for item in potential_urls:
             if not item:
+                continue
+
+            # Check if it's an audio URL first
+            if AudioURL.is_audio_url(item):
+                # Generate ID from URL filename
+                import hashlib
+                audio_id = hashlib.md5(item.encode()).hexdigest()[:12]
+                if audio_id not in seen_ids:
+                    seen_ids.add(audio_id)
+                    filename = AudioURL.get_audio_filename(item)
+                    results.append({
+                        "url": item,
+                        "video_id": audio_id,
+                        "type": "audio",
+                        "source": item,
+                        "title": filename,
+                    })
                 continue
 
             url_type = YouTubeURL.get_url_type(item)

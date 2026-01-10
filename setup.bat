@@ -85,8 +85,12 @@ echo.
 echo Next steps:
 echo 1. Make sure Ollama is running: ollama serve
 echo 2. Pull required models:
-echo    ollama pull llama3.1:8b
-echo    ollama pull minicpm-v
+echo    ollama pull llama3.1:8b        (text summarization)
+echo    ollama pull minicpm-v           (vision/screenshot analysis)
+echo    ollama pull whisper             (audio transcription - for podcasts/audio files)
 echo 3. Run the application: run.bat
+echo.
+echo For audio/podcast support, the Whisper model is optional but recommended.
+echo If not installed, only YouTube video summarization will work.
 echo.
 pause
