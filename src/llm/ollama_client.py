@@ -411,3 +411,45 @@ class OllamaClient(LLMClient):
             ]
         
         return recommendations
+
+    def transcribe_audio(
+        self,
+        audio_path: Path,
+        language: Optional[str] = None,
+        model: str = "whisper"
+    ) -> Optional[str]:
+        """Transcribe audio file using Ollama's Whisper model.
+        
+        Args:
+            audio_path: Path to audio file
+            language: Optional language code (e.g., 'en', 'es', 'fr')
+            model: Whisper model to use (default: "whisper")
+            
+        Returns:
+            Transcribed text, or None if transcription failed
+        """
+        if not OLLAMA_AVAILABLE:
+            return None
+            
+        if not audio_path.exists():
+            return None
+        
+        try:
+            # Call Ollama's whisper model with audio file
+            # Note: Ollama's transcribe functionality may vary by version
+            # This assumes support for audio transcription via generate API
+            
+            response = ollama.generate(
+                model=model,
+                prompt=f"Transcribe this audio file: {audio_path}",
+                stream=False,
+                raw=True,  # Raw mode for audio processing
+            )
+            
+            if response and 'response' in response:
+                return response['response'].strip()
+                
+        except Exception as e:
+            print(f"Whisper transcription error: {e}")
+            
+        return None

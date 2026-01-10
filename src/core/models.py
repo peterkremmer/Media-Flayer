@@ -4,7 +4,21 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 from pathlib import Path
+from enum import Enum
 import json
+
+
+class MediaType(str, Enum):
+    """Type of media being processed."""
+    VIDEO = "video"
+    AUDIO = "audio"
+    UNKNOWN = "unknown"
+
+
+class SourceType(str, Enum):
+    """Source of media input."""
+    YOUTUBE = "youtube"
+    LOCAL = "local"
 
 
 @dataclass
@@ -302,7 +316,7 @@ class Summary:
 
 @dataclass
 class Video:
-    """Represents a YouTube video with its metadata and summary."""
+    """Represents a YouTube video or local audio file with its metadata and summary."""
 
     video_id: str
     url: str
@@ -312,6 +326,10 @@ class Video:
     thumbnail_url: Optional[str] = None
     thumbnail_path: Optional[str] = None
     description: Optional[str] = None
+
+    # Media type information
+    media_type: MediaType = MediaType.VIDEO
+    source_type: SourceType = SourceType.YOUTUBE
 
     # Processing data
     transcript_raw: Optional[list[dict]] = None  # Raw transcript with timestamps

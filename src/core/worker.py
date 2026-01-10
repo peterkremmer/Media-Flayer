@@ -9,13 +9,14 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
 
-from core.models import Video, Summary, KeyMoment, TranscriptSection, Article, Quote
+from core.models import Video, Summary, KeyMoment, TranscriptSection, Article, Quote, MediaType, SourceType
 from core.transcript import TranscriptExtractor
 from core.screenshot import ScreenshotExtractor
 from core.vision import VisionAnalyzer
 from core.quotes import QuoteExtractor
 from core.queue import QueueItem, ProcessingStage
 from core.prompt_provider import PromptProvider
+from utils.media_utils import is_audio_file, get_audio_duration
 from llm.ollama_client import OllamaClient
 
 logger = logging.getLogger(__name__)
@@ -62,12 +63,148 @@ class ProcessingWorker(QThread):
         self._cancelled = False
 
     def run(self):
-        """Process the video."""
+        """Process the video or audio file."""
         video_id = self.queue_item.video_id
         url = self.queue_item.url
 
-        logger.info(f"Starting processing for video: {video_id} (mode: {self.output_mode})")
+        logger.info(f"Starting processing for: {video_id} (mode: {self.output_mode})")
 
+        try:
+            # Detect if this is an audio file or YouTube URL
+            is_audio = False
+            audio_path = None
+            
+            if url.endswith(('.mp3', '.wav', '.m4a', '.flac', '.aac', '.ogg', '.opus', '.wma')):
+                # Check if it's a file path
+                try:
+                    audio_path = Path(url)
+                    if audio_path.exists() and is_audio_file(audio_path):
+                        is_audio = True
+                except (OSError, ValueError):
+                    pass
+            
+            if is_audio and audio_path:
+                self._process_audio_file(audio_path, video_id)
+            else:
+                self._process_youtube_video(video_id, url)
+
+        except Exception as e:
+            logger.error(f"[{video_id}] Processing failed: {e}", exc_info=True)
+            self.error.emit(video_id, str(e))
+
+    def _process_audio_file(self, audio_path: Path, video_id: str):
+        """Process a local audio file."""
+        logger.info(f"[{video_id}] Processing as audio file: {audio_path}")
+        
+        try:
+            # Stage 1: Get audio metadata
+            self._emit_progress(ProcessingStage.FETCHING_METADATA, 0.1, "Reading audio file...")
+            title = audio_path.stem
+            duration = get_audio_duration(audio_path)
+            
+            # Emit title
+            self.title_fetched.emit(video_id, title)
+            
+            if self._cancelled:
+                return
+            
+            # Stage 2: Transcribe audio with Whisper
+            self._emit_progress(ProcessingStage.EXTRACTING_TRANSCRIPT, 0.2, "Transcribing audio...")
+            clean_text = self.llm_client.transcribe_audio(audio_path)
+            
+            if not clean_text:
+                raise ValueError("Whisper transcription failed or returned empty text")
+            
+            logger.info(f"[{video_id}] Audio transcribed: {len(clean_text)} chars")
+            
+            if self._cancelled:
+                return
+            
+            # Create video object (as audio)
+            video = Video(
+                video_id=video_id,
+                url=str(audio_path),
+                title=title,
+                channel="Local Audio",
+                duration=duration,
+                description="",
+                transcript_raw=[],
+                transcript_text=clean_text,
+                media_type=MediaType.AUDIO,
+                source_type=SourceType.LOCAL,
+                processed_at=datetime.now(),
+            )
+            
+            # Prepare metadata for LLM processing
+            metadata = {
+                "title": title,
+                "channel": "Local Audio",
+                "duration": duration,
+                "description": ""
+            }
+            
+            # ARTICLE MODE: Generate news-style article
+            if self.output_mode == "article":
+                self._emit_progress(ProcessingStage.GROUPING_TRANSCRIPT, 0.40, "Organizing content...")
+                transcript_sections = self._group_transcript(clean_text, [], duration)
+                
+                if self._cancelled:
+                    return
+                
+                self._emit_progress(ProcessingStage.SUMMARIZING, 0.45, "Generating article...")
+                article = self._generate_article(clean_text, metadata, video, transcript_sections)
+                logger.info(f"[{video_id}] Article generated: {article.headline}")
+                
+                if self._cancelled:
+                    return
+                
+                # Extract quotes
+                self._emit_progress(ProcessingStage.SUMMARIZING, 0.55, "Extracting key quotes...")
+                quotes = self._extract_quotes(clean_text, [], transcript_sections)
+                logger.info(f"[{video_id}] Extracted {len(quotes)} key quotes")
+                
+                summary = Summary(
+                    brief=article.subheadline,
+                    article=article,
+                    transcript_sections=transcript_sections,
+                    quotes=quotes,
+                )
+            else:
+                # SUMMARY MODE
+                self._emit_progress(ProcessingStage.SUMMARIZING, 0.50, "Generating summary...")
+                summary_data = self._generate_summary(clean_text)
+                
+                self._emit_progress(ProcessingStage.GROUPING_TRANSCRIPT, 0.60, "Grouping content...")
+                transcript_sections = self._group_transcript(clean_text, [], duration)
+                
+                self._emit_progress(ProcessingStage.SUMMARIZING, 0.70, "Extracting quotes...")
+                quotes = self._extract_quotes(clean_text, [], transcript_sections)
+                
+                summary = Summary(
+                    brief=summary_data.get("summary", ""),
+                    key_points=summary_data.get("key_points", []),
+                    topics=summary_data.get("topics", []),
+                    transcript_sections=transcript_sections,
+                    quotes=quotes,
+                )
+            
+            video.summary = summary
+            
+            # Save to database
+            self._emit_progress(ProcessingStage.SAVING, 0.90, "Saving results...")
+            video.save_metadata(self.data_dir)
+            self._save_transcript(video, [], clean_text)
+            logger.info(f"[{video_id}] Completed: {video.title}")
+            
+            self._emit_progress(ProcessingStage.COMPLETE, 1.0, "Complete!")
+            self.completed.emit(video_id, video)
+            
+        except Exception as e:
+            logger.exception(f"[{video_id}] Error processing audio: {e}")
+            self.error.emit(video_id, f"Audio processing error: {str(e)}")
+
+    def _process_youtube_video(self, video_id: str, url: str):
+        """Process a YouTube video."""
         try:
             # Stage 1: Fetch metadata
             self._emit_progress(ProcessingStage.FETCHING_METADATA, 0.1, "Fetching video info...")
@@ -107,6 +244,8 @@ class ProcessingWorker(QThread):
                 transcript_raw=raw_transcript,
                 transcript_text=clean_text,
                 processed_at=datetime.now(),
+                media_type=MediaType.VIDEO,
+                source_type=SourceType.YOUTUBE,
             )
 
             # Download thumbnail (always)
@@ -246,7 +385,6 @@ class ProcessingWorker(QThread):
         except Exception as e:
             logger.error(f"[{video_id}] Processing failed: {e}", exc_info=True)
             self.error.emit(video_id, str(e))
-
     def _emit_progress(self, stage: ProcessingStage, progress: float, message: str):
         """Emit progress signal."""
         self.progress.emit(self.queue_item.video_id, stage, progress, message)

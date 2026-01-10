@@ -34,13 +34,14 @@ from gui.styles import get_theme
 from gui.video_card import VideoCard
 from gui.queue_panel import QueuePanel
 from core.transcript import TranscriptExtractor
-from core.models import Video, Summary, KeyMoment
+from core.models import Video, Summary, KeyMoment, MediaType, SourceType
 from core.processor import ProcessingQueue, ProcessingStage
 from core.search import VideoDatabase
 from core.export import MarkdownExporter, PDFExporter, ObsidianExporter, OneNoteExporter
 from llm.ollama_client import OllamaClient
 from utils.youtube import YouTubeURL, URLParser
 from utils.clipboard import ClipboardManager
+from utils.media_utils import is_audio_file, generate_audio_id, get_audio_duration
 
 logger = logging.getLogger(__name__)
 
@@ -196,10 +197,16 @@ class MainWindow(QMainWindow):
         self.paste_btn.clicked.connect(self._on_paste_link)
         header_layout.addWidget(self.paste_btn)
 
+        # Browse button for audio files
+        self.browse_btn = QPushButton("Browse Audio")
+        self.browse_btn.setMinimumWidth(120)
+        self.browse_btn.clicked.connect(self._on_browse_audio)
+        header_layout.addWidget(self.browse_btn)
+
         # URL input
         self.url_input = QLineEdit()
         self.url_input.setPlaceholderText(
-            "Enter YouTube URL, playlist, or multiple URLs..."
+            "Enter YouTube URL, playlist, multiple URLs, or audio file path..."
         )
         self.url_input.returnPressed.connect(self._on_process_url)
         header_layout.addWidget(self.url_input, 1)
@@ -360,6 +367,45 @@ class MainWindow(QMainWindow):
                 self.statusBar().showMessage("Pasted - press Process to start")
         else:
             self.statusBar().showMessage("No text in clipboard")
+
+    def _on_browse_audio(self):
+        """Browse and select audio file."""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Select Audio File",
+            "",
+            "Audio Files (*.mp3 *.wav *.m4a *.flac *.aac *.ogg);;All Files (*)"
+        )
+        
+        if file_path:
+            # Add audio file to queue
+            audio_path = Path(file_path)
+            if is_audio_file(audio_path):
+                audio_id = generate_audio_id(audio_path)
+                title = audio_path.stem
+                duration = get_audio_duration(audio_path)
+                
+                # Create Video object for audio file
+                video = Video(
+                    video_id=audio_id,
+                    url=str(audio_path),
+                    title=title,
+                    channel="Local Audio",
+                    duration=duration,
+                    media_type=MediaType.AUDIO,
+                    source_type=SourceType.LOCAL,
+                )
+                
+                # Add to processing queue
+                if self.processing_queue.add(str(audio_path), audio_id):
+                    self.queue_panel.add_item(audio_id, title)
+                    self._update_queue_tab_count()
+                    self.content_tabs.setCurrentIndex(1)
+                    self.statusBar().showMessage(f"Added audio: {title}")
+                else:
+                    self.statusBar().showMessage("Audio already in queue or processed")
+            else:
+                QMessageBox.warning(self, "Invalid File", "Selected file is not a supported audio format")
 
     def _on_process_url(self):
         """Process the URL(s) in the input field."""
