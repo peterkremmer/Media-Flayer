@@ -1063,6 +1063,10 @@ class SettingsDialog(QDialog):
 
     def _on_fabric_enabled_changed(self):
         """Handle Fabric enabled checkbox toggle."""
+        # Only proceed if Fabric tab is enabled
+        if not hasattr(self, 'fabric_enabled_check'):
+            return
+
         enabled = self.fabric_enabled_check.isChecked()
 
         # Enable/disable Fabric-related controls
@@ -1222,20 +1226,21 @@ class SettingsDialog(QDialog):
         # Load prompts
         self._load_prompt_settings()
 
-        # Fabric settings
-        fabric_settings = self.settings.get("fabric", {})
-        self.fabric_enabled_check.setChecked(fabric_settings.get("enabled", False))
-        self.fabric_patterns_dir_input.setText(fabric_settings.get("patterns_dir", "fabric_patterns"))
+        # Fabric settings (only if Fabric tab is enabled)
+        if hasattr(self, 'fabric_enabled_check'):
+            fabric_settings = self.settings.get("fabric", {})
+            self.fabric_enabled_check.setChecked(fabric_settings.get("enabled", False))
+            self.fabric_patterns_dir_input.setText(fabric_settings.get("patterns_dir", "fabric_patterns"))
 
-        use_for_prompts = fabric_settings.get("use_for_prompts", {})
-        self.fabric_use_summary_check.setChecked(use_for_prompts.get("summary", False))
-        self.fabric_use_article_check.setChecked(use_for_prompts.get("article", False))
-        self.fabric_use_transcript_check.setChecked(use_for_prompts.get("transcript_grouping", False))
-        self.fabric_use_vision_check.setChecked(use_for_prompts.get("vision", False))
-        self.fabric_use_keymoments_check.setChecked(use_for_prompts.get("key_moments", False))
+            use_for_prompts = fabric_settings.get("use_for_prompts", {})
+            self.fabric_use_summary_check.setChecked(use_for_prompts.get("summary", False))
+            self.fabric_use_article_check.setChecked(use_for_prompts.get("article", False))
+            self.fabric_use_transcript_check.setChecked(use_for_prompts.get("transcript_grouping", False))
+            self.fabric_use_vision_check.setChecked(use_for_prompts.get("vision", False))
+            self.fabric_use_keymoments_check.setChecked(use_for_prompts.get("key_moments", False))
 
-        # Trigger initial state update
-        self._on_fabric_enabled_changed()
+            # Trigger initial state update
+            self._on_fabric_enabled_changed()
 
     def _load_prompt_settings(self):
         """Load prompt settings into UI."""
@@ -1347,17 +1352,18 @@ class SettingsDialog(QDialog):
         # Save prompts
         self._save_prompts()
 
-        # Fabric settings
-        self.settings.setdefault("fabric", {})
-        self.settings["fabric"]["enabled"] = self.fabric_enabled_check.isChecked()
-        self.settings["fabric"]["patterns_dir"] = self.fabric_patterns_dir_input.text() or "fabric_patterns"
-        self.settings["fabric"]["use_for_prompts"] = {
-            "summary": self.fabric_use_summary_check.isChecked(),
-            "article": self.fabric_use_article_check.isChecked(),
-            "transcript_grouping": self.fabric_use_transcript_check.isChecked(),
-            "vision": self.fabric_use_vision_check.isChecked(),
-            "key_moments": self.fabric_use_keymoments_check.isChecked(),
-        }
+        # Fabric settings (only if Fabric tab is enabled)
+        if hasattr(self, 'fabric_enabled_check'):
+            self.settings.setdefault("fabric", {})
+            self.settings["fabric"]["enabled"] = self.fabric_enabled_check.isChecked()
+            self.settings["fabric"]["patterns_dir"] = self.fabric_patterns_dir_input.text() or "fabric_patterns"
+            self.settings["fabric"]["use_for_prompts"] = {
+                "summary": self.fabric_use_summary_check.isChecked(),
+                "article": self.fabric_use_article_check.isChecked(),
+                "transcript_grouping": self.fabric_use_transcript_check.isChecked(),
+                "vision": self.fabric_use_vision_check.isChecked(),
+                "key_moments": self.fabric_use_keymoments_check.isChecked(),
+            }
 
         self.accept()
 
