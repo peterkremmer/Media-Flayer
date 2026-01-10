@@ -1399,17 +1399,44 @@ class SettingsDialog(QDialog):
 
     def _load_prompt_settings(self):
         """Load prompt settings into UI."""
+        # Load prompt UI state settings
+        prompt_settings = self.settings.get("prompts", {})
+        
         # Set summary detail level
-        detail = self.settings.get("processing", {}).get("detail_level", "standard")
+        detail = prompt_settings.get("summary_detail") or self.settings.get("processing", {}).get("detail_level", "standard")
         index = self.summary_detail_combo.findData(detail)
         if index >= 0:
             self.summary_detail_combo.setCurrentIndex(index)
 
+        # Set summary built-in vs custom
+        if prompt_settings.get("summary_use_custom", False):
+            self.summary_custom_radio.setChecked(True)
+        else:
+            self.summary_builtin_radio.setChecked(True)
+
         # Load summary prompt
         self._on_summary_detail_changed()
 
-        # Load vision prompt
+        # Set vision type combo
+        vision_type = prompt_settings.get("vision_type", "default")
+        index = self.vision_type_combo.findData(vision_type)
+        if index >= 0:
+            self.vision_type_combo.setCurrentIndex(index)
+        
+        # Set vision built-in vs custom radio buttons
+        if prompt_settings.get("vision_use_custom", False):
+            self.vision_custom_radio.setChecked(True)
+        else:
+            self.vision_builtin_radio.setChecked(True)
+        
+        # Load the appropriate vision prompt content
         self._on_vision_type_changed()
+
+        # Set key moments built-in vs custom
+        if prompt_settings.get("keymoments_use_custom", False):
+            self.keymoments_custom_radio.setChecked(True)
+        else:
+            self.keymoments_builtin_radio.setChecked(True)
 
         # Load key moments prompt
         keymoments_prompt = self.prompts.get("key_moments", "")
@@ -1503,6 +1530,12 @@ class SettingsDialog(QDialog):
             "section_name": self.onenote_section_input.text() or "Videos",
             "api_token": self.onenote_token_input.text(),
         }
+        
+        # Prompt settings (for persistence of summary/vision/keymoments UI state)
+        self.settings.setdefault("prompts", {})
+        self.settings["prompts"]["summary_detail"] = self.summary_detail_combo.currentData()
+        self.settings["prompts"]["summary_use_custom"] = self.summary_custom_radio.isChecked()
+        self.settings["prompts"]["keymoments_use_custom"] = self.keymoments_custom_radio.isChecked()
 
         # Save prompts
         self._save_prompts()
@@ -1535,6 +1568,11 @@ class SettingsDialog(QDialog):
                 self.prompts["vision"][vision_type] = (
                     self.vision_prompt_edit.toPlainText()
                 )
+            
+            # Save vision settings to main settings dict for persistence
+            self.settings.setdefault("prompts", {})
+            self.settings["prompts"]["vision_type"] = self.vision_type_combo.currentData()
+            self.settings["prompts"]["vision_use_custom"] = self.vision_custom_radio.isChecked()
 
             if self.keymoments_custom_radio.isChecked():
                 self.prompts["key_moments"] = self.keymoments_prompt_edit.toPlainText()
