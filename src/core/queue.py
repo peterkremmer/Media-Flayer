@@ -225,6 +225,7 @@ class ProcessingQueue(QObject):
                 cookies_from_browser=self.cookies_from_browser,
                 cookies_file=self.cookies_file,
                 detail_level=self.detail_level,
+                settings=self.settings,
             )
 
             worker.progress.connect(self._on_worker_progress)

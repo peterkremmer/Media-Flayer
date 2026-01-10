@@ -44,6 +44,7 @@ class ProcessingWorker(QThread):
         cookies_from_browser: str = None,
         cookies_file: str = None,
         detail_level: str = "standard",
+        settings: dict = None,
     ):
         super().__init__()
         self.queue_item = queue_item
@@ -57,6 +58,7 @@ class ProcessingWorker(QThread):
         self.cookies_from_browser = cookies_from_browser
         self.cookies_file = cookies_file
         self.detail_level = detail_level
+        self.settings = settings or {}
         self._cancelled = False
 
     def run(self):
